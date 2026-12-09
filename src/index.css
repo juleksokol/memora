@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --paper: 244 246 248;
+  --surface: 255 255 255;
+  --ink: 27 36 51;
+  --muted: 99 111 130;
+  --line: 221 226 233;
+  --primary: 59 91 219;
+  --onprimary: 255 255 255;
+  --mark: 255 229 92;
+  --good: 21 140 94;
+  --bad: 208 59 85;
+}
+
+.dark {
+  color-scheme: dark;
+  --paper: 16 20 29;
+  --surface: 26 32 46;
+  --ink: 230 235 243;
+  --muted: 148 159 178;
+  --line: 44 52 71;
+  --primary: 122 148 255;
+  --onprimary: 12 16 28;
+  --mark: 244 206 20;
+  --good: 72 199 149;
+  --bad: 255 109 130;
+}
+
+@layer base {
+  html, body, #root { min-height: 100%; }
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-semibold tracking-tight; }
+  :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+  textarea { resize: vertical; }
+}
+
+/* Karta z liniaturą – główny motyw wizualny */
+.index-card {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2.25rem,
+    rgb(var(--primary) / 0.1) 2.25rem,
+    rgb(var(--primary) / 0.1) calc(2.25rem + 1px)
+  );
+}
+
+.rich ul { list-style: disc; padding-left: 1.25rem; text-align: left; }
+.rich ol { list-style: decimal; padding-left: 1.25rem; text-align: left; }
+.rich code { @apply rounded bg-ink/10 px-1 font-mono text-[0.85em]; }
+.rich .katex-display { margin: 0.5rem 0; overflow-x: auto; overflow-y: hidden; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+.shake { animation: shake 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
