@@ -5,7 +5,7 @@ import { shuffled } from './queue'
 
 export type TestQuestion =
   | { kind: 'open'; cardId: string }
-  | { kind: 'choice'; cardId: string; options: string[] }
+  | { kind: 'choice'; cardId: string; options: string[]; correct: string }
   | { kind: 'boolean'; cardId: string; shown: string; truth: boolean }
   | { kind: 'matching'; cardIds: string[]; answerIds: string[] }
 
@@ -81,7 +81,7 @@ export function buildTest(cards: readonly Card[], pool: readonly Card[], o: Test
     const card = rest.shift()!
     const options = kind === 'choice' ? makeChoice(card, usable, prompt, random) : null
     const bool = kind === 'boolean' ? makeBoolean(card, usable, prompt, random) : null
-    if (options) out.push({ kind: 'choice', cardId: card.id, options })
+    if (options) out.push({ kind: 'choice', cardId: card.id, options, correct: card[opposite(prompt)] })
     else if (bool) out.push({ kind: 'boolean', cardId: card.id, ...bool })
     else out.push({ kind: 'open', cardId: card.id })
   }
@@ -108,7 +108,7 @@ export function scoreTest(questions: readonly TestQuestion[], answers: TestAnswe
     }
     const expected = cards.get(q.cardId)?.[side] ?? ''
     const text = typeof a === 'string' ? a : ''
-    const ok = q.kind === 'open' ? isCorrect(text, expected) : q.kind === 'choice' ? text === expected : text === String(q.truth)
+    const ok = q.kind === 'open' ? isCorrect(text, expected) : q.kind === 'choice' ? text === q.correct : text === String(q.truth)
     if (!ok) wrongIds.push(q.cardId)
     return ok ? 1 : 0
   })

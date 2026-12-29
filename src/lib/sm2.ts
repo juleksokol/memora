@@ -74,6 +74,6 @@ export function previewDays(s: Schedule, now: number): Record<Grade, number> {
   return { 1: days(1), 2: days(2), 3: days(3), 4: days(4) }
 }
 
-export function isHard(s: Schedule): boolean {
+export function isHard(s: Pick<Schedule, 'lapses' | 'ease'>): boolean {
   return s.lapses >= 3 || s.ease < 2
 }

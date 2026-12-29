@@ -317,6 +317,8 @@ export const t = {
     speak: 'Przeczytaj na głos',
     flip: 'Odwróć kartę',
     flipHint: 'Kliknij kartę albo naciśnij spację, żeby zobaczyć odpowiedź',
+    keysLearn: '1–4: wybór odpowiedzi, Enter: dalej, Z: cofnij.',
+    invalidMode: 'Nie ma takiego trybu nauki.',
     keysCards: 'Spacja: odwróć. ←: Nie umiem, →: Umiem, 1–4: oceny, Z: cofnij.',
     keysTurbo: 'Spacja: odsłoń. ← Nie umiem, ↓ Trudne, → Umiem, ↑ Łatwe, Z: cofnij.',
     returns: (d: number) => (d <= 0 ? 'dziś' : d === 1 ? 'jutro' : d < 60 ? `za ${days(d)}` : `za ${plural(Math.round(d / 30), 'miesiąc', 'miesiące', 'miesięcy')}`),
@@ -348,6 +350,8 @@ export const t = {
     pause: 'Pauza',
     play: 'Wznów',
     reveal: 'Odsłoń lub przełącz stronę',
+    previous: 'Poprzednia karta',
+    next: 'Następna karta',
   },
 
   learn: {

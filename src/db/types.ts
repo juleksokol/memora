@@ -137,6 +137,7 @@ export interface ResumeEntry {
   mode: StudyMode
   deckId: string | null
   updatedAt: number
+  options: ModeOptions
   data: unknown
 }
 
