@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Link, Outlet, Route, Routes } from 'react-router'
-import { useSettings } from './db/hooks'
+import { settingsStore } from './db/settings'
 import { Dashboard } from './pages/Dashboard'
 import { DeckPage } from './pages/DeckPage'
 import { Decks } from './pages/Decks'
@@ -37,7 +37,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 function Root() {
-  useTheme(useSettings().theme)
+  useTheme(settingsStore.use()?.theme)
   return (
     <>
       <UpdateBar />

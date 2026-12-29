@@ -31,7 +31,10 @@ function Stage({ ctx, card, side, revealed, onTap }: { ctx: StudyContext; card: 
   const isAnswer = side !== ctx.options.direction
   const showTerm = ctx.settings.turbo.showTerm && isAnswer && side === 'definition'
   const scroller = useRef<HTMLDivElement>(null)
-  useEffect(() => scroller.current?.scrollTo(0, 0), [card.id, side])
+  useEffect(() => {
+    // Nowe przeglądarki zwracają tu obietnicę, której React nie przyjmie jako funkcji sprzątającej.
+    void scroller.current?.scrollTo(0, 0)
+  }, [card.id, side])
   return (
     <div data-testid="stage" onClick={(e) => !isControl(e.target) && onTap()} className="flex min-h-0 flex-1 cursor-pointer flex-col rounded-xl bg-surface shadow-[0_0_0_1px_var(--line)]">
       <div className="flex h-11 flex-none items-center justify-between pl-4 text-sm font-semibold text-muted">

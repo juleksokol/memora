@@ -4,7 +4,7 @@ import { App } from './App'
 import { applyDrafts } from './db/drafts'
 import { migrateLegacyDb } from './db/migrateLegacy'
 import { getMeta, purgeDeleted, setMeta } from './db/repo'
-import { readSettings } from './db/settings'
+import { readSettings, watchSettings } from './db/settings'
 import './index.css'
 import { startSync } from './sync/manager'
 import { adoptStoredTheme } from './theme'
@@ -21,6 +21,7 @@ async function prepare() {
 void prepare()
   .catch((e: unknown) => console.error(e))
   .then(() => {
+    watchSettings()
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <App />

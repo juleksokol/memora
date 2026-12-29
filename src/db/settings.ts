@@ -1,3 +1,5 @@
+import { liveQuery } from 'dexie'
+import { createStore } from '../ui/store'
 import type { ModeOptions, Settings, StudyMode } from './types'
 import { db } from './db'
 
@@ -40,10 +42,27 @@ export function withDefaults(s: Partial<Settings> | undefined): Settings {
 
 export const readSettings = async () => withDefaults(await db.settings.get(SETTINGS_ID))
 
-export async function updateSettings(patch: Partial<Settings>) {
-  await db.transaction('rw', db.settings, async () => {
-    const s = await readSettings()
-    const now = Date.now()
-    await db.settings.put({ ...s, ...patch, createdAt: s.createdAt || now, updatedAt: Math.max(now, s.updatedAt + 1), dirty: 1 })
+/** Kopia w pamięci: przełączniki reagują od razu, a zapis do bazy trwa w tle. undefined = jeszcze nie wczytano. */
+export const settingsStore = createStore<Settings | undefined>(undefined)
+let writing = 0
+
+/** Uruchamiane raz przy starcie; przejmuje też zmiany z synchronizacji i z wczytanej kopii. */
+export function watchSettings() {
+  liveQuery(readSettings).subscribe((s) => {
+    if (writing === 0) settingsStore.set(s)
   })
+}
+
+export async function updateSettings(patch: Partial<Settings>) {
+  const s = settingsStore.get() ?? (await readSettings())
+  const now = Date.now()
+  const next: Settings = { ...s, ...patch, createdAt: s.createdAt || now, updatedAt: Math.max(now, s.updatedAt + 1), dirty: 1 }
+  settingsStore.set(next)
+  writing++
+  try {
+    await db.settings.put(next)
+  } finally {
+    writing--
+  }
+  if (writing === 0) settingsStore.set(await readSettings())
 }

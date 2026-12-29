@@ -5,7 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { db } from '../db/db'
 import { useIntroducedToday, useOverview, type Overview } from '../db/hooks'
 import { clearResume } from '../db/repo'
-import { readSettings, updateSettings } from '../db/settings'
+import { settingsStore, updateSettings } from '../db/settings'
 import type { Card, ModeOptions, ResumeEntry, Scope, Settings, StudyMode } from '../db/types'
 import { distinctPairs, hasBothTexts } from '../lib/questions'
 import { buildQueue } from '../lib/queue'
@@ -32,7 +32,7 @@ export function StudyPage() {
   const deckId = params.get('zestaw')
   const key = `${mode}:${deckId ?? 'all'}`
   const data = useOverview()
-  const settings = useLiveQuery(readSettings)
+  const settings = settingsStore.use()
   const introduced = useIntroducedToday()
   const resume = useLiveQuery(async () => (await db.resume.get(key)) ?? null, [key])
   if (!(mode in RUNNERS)) return <Problem text={t.study.invalidMode} />

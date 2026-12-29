@@ -4,13 +4,13 @@ import { isStudyable } from '../lib/queue'
 import { isHard } from '../lib/sm2'
 import { db } from './db'
 import { introducedToday, liveCards } from './repo'
-import { defaultSettings, readSettings } from './settings'
+import { defaultSettings, settingsStore } from './settings'
 import type { Base, Card, CardState, Deck, Subject } from './types'
 
 const live = <T extends Base>(rows: T[]) => rows.filter((r) => r.deletedAt === null)
 const byName = new Intl.Collator('pl', { numeric: true, sensitivity: 'base' })
 
-export const useSettings = () => useLiveQuery(readSettings) ?? defaultSettings
+export const useSettings = () => settingsStore.use() ?? defaultSettings
 
 export const useSubjects = () =>
   useLiveQuery(async () => live(await db.subjects.toArray()).sort((a, b) => byName.compare(a.name, b.name)))
