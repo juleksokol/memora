@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { Card, Side } from '../db/types'
 import { isCorrect } from '../lib/answer'
 import { chooseForm, learnStep, needed, startLearn, undoLearn, type LearnState, type QuestionForm } from '../lib/learn'
-import { distractors, hasBothTexts, makeBoolean, makeChoice, opposite } from '../lib/questions'
+import { distractors, hasBothTexts, isLong, makeBoolean, makeChoice, opposite } from '../lib/questions'
 import { seeded } from '../lib/random'
 import { isHard } from '../lib/sm2'
 import { stopSpeaking } from '../lib/tts'
@@ -26,7 +26,7 @@ interface Question {
 
 function makeQuestion(card: Card, pool: readonly Card[], prompt: Side, status: Parameters<typeof chooseForm>[0], streak: number, seed: string): Question {
   const random = seeded(seed)
-  const form = chooseForm(status, streak, distractors(card, pool, prompt).length)
+  const form = chooseForm(status, streak, distractors(card, pool, prompt).length, isLong(card[opposite(prompt)]))
   const question: Question = { form, options: [], shown: '', truth: false }
   if (form === 'choice') question.options = makeChoice(card, pool, prompt, random)!
   if (form === 'boolean') Object.assign(question, makeBoolean(card, pool, prompt, random))

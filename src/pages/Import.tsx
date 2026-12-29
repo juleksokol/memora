@@ -1,11 +1,11 @@
 import { ClipboardPaste, Copy, FileUp, X, Zap } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useDeckCards, useDecks, useSubjects } from '../db/hooks'
 import { createDeck, createSubject, importCards } from '../db/repo'
 import type { Subject } from '../db/types'
 import { buildAiPrompt, type PromptOptions } from '../lib/aiPrompt'
-import { parseImport, planImport, validateRow, type CardFields, type CardSep, type DuplicateStrategy, type FieldSep, type ParsedRow, type ParseOptions } from '../lib/importParser'
+import { parseImport, pickPasted, planImport, validateRow, type CardFields, type CardSep, type DuplicateStrategy, type FieldSep, type ParsedRow, type ParseOptions } from '../lib/importParser'
 import { requestPersistence } from '../lib/persist'
 import { t } from '../strings'
 import { Button, Check, cx, Field, IconButton, Loading, PageHeader, Panel, Segmented } from '../ui/base'
@@ -16,6 +16,19 @@ const MAX_FILE = 40 * 1024 * 1024
 /** Dłuższych plików nie wkładamy do pola tekstowego, bo spowalniają stronę. */
 const MAX_SHOWN = 200_000
 const isBackup = (text: string) => /^\s*\{\s*"(?:format"\s*:\s*"memora-backup|app"\s*:\s*"memora)"/.test(text)
+
+async function readClipboard(): Promise<string> {
+  try {
+    const items = await navigator.clipboard.read()
+    const read = async (type: string) => {
+      const item = items.find((i) => i.types.includes(type))
+      return item ? (await item.getType(type)).text() : ''
+    }
+    return pickPasted(await read('text/plain'), await read('text/html'))
+  } catch {
+    return navigator.clipboard.readText()
+  }
+}
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
@@ -212,16 +225,25 @@ function ImportForm({ onDone }: { onDone: (d: Done) => void }) {
   }
   const onFile = async (file: File | undefined) => {
     if (!file) return
-    const type = /\.(txt|csv|json)$/i.exec(file.name)?.[1]?.toLowerCase() as ParseOptions['fileType']
+    const type = (/\.(txt|csv|json|md)$/i.exec(file.name)?.[1]?.toLowerCase().replace('md', 'txt')) as ParseOptions['fileType']
     if (!type || file.size > MAX_FILE) return setProblem(t.import.badFile)
     accept(await file.text(), { name: file.name, type })
   }
   const paste = async () => {
     try {
-      accept(await navigator.clipboard.readText())
+      accept(await readClipboard())
     } catch {
       setProblem(t.import.pasteFailed)
     }
+  }
+  /** Zwykłe wklejanie zostawiamy przeglądarce, chyba że formatowanie niesie układ pytań i odpowiedzi. */
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const plain = e.clipboardData.getData('text/plain')
+    const text = pickPasted(plain, e.clipboardData.getData('text/html'))
+    if (text === plain) return
+    e.preventDefault()
+    const { selectionStart, selectionEnd, value } = e.currentTarget
+    accept(value.slice(0, selectionStart) + text + value.slice(selectionEnd), source.file)
   }
   const onEdit = (i: number, f: Partial<CardFields>) => setEdits({ base: parsed.rows, rows: rows.with(i, validateRow({ ...rows[i]!, ...f })) })
 
@@ -308,7 +330,7 @@ function ImportForm({ onDone }: { onDone: (d: Done) => void }) {
             </p>
           )}
           {source.text.length <= MAX_SHOWN && (
-            <textarea className="field h-52 resize-y font-mono text-sm" aria-label={t.import.step2} placeholder={t.import.placeholder} spellCheck={false} value={source.text} onChange={(e) => accept(e.target.value, source.file)} />
+            <textarea className="field h-52 resize-y font-mono text-sm" aria-label={t.import.step2} placeholder={t.import.placeholder} spellCheck={false} value={source.text} onPaste={onPaste} onChange={(e) => accept(e.target.value, source.file)} />
           )}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -320,7 +342,7 @@ function ImportForm({ onDone }: { onDone: (d: Done) => void }) {
             {t.import.file}
             <input
               type="file"
-              accept=".txt,.csv,.json"
+              accept=".txt,.md,.csv,.json"
               className="sr-only"
               onChange={(e) => {
                 void onFile(e.target.files?.[0])

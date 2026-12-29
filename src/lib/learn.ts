@@ -46,8 +46,9 @@ export function undoLearn(s: LearnState): LearnState {
 const FORMS: QuestionForm[] = ['boolean', 'choice', 'open']
 const START: Record<CardStatus, number> = { new: 0, learning: 1, mastered: 2 }
 
-/** `distractors` to liczba różnych błędnych odpowiedzi dostępnych w zestawie. */
-export function chooseForm(status: CardStatus, streak: number, distractors: number): QuestionForm {
+/** `distractors` to liczba różnych błędnych odpowiedzi dostępnych w zestawie. Długich odpowiedzi nie trzeba wpisywać. */
+export function chooseForm(status: CardStatus, streak: number, distractors: number, long = false): QuestionForm {
   if (distractors < 3) return 'open'
+  if (long) return FORMS[Math.min(1, START[status] + streak)]!
   return FORMS[Math.min(2, START[status] + streak)]!
 }

@@ -296,3 +296,30 @@ test('import 2000 kart nie zawiesza strony', async ({ page }) => {
   console.log(`najdłuższe zablokowanie strony: ${Math.round(longest)} ms`)
   expect(longest).toBeLessThan(1000)
 })
+
+test('pytania i odpowiedzi wklejone prosto z dokumentu', async ({ page }) => {
+  await page.goto('/import')
+  await page.evaluate(async () => {
+    const html = `<h1>Ogród</h1><h2>Dział 1</h2>
+      <p><strong>1. What is a spade? What is it for?</strong></p><p>A tool for digging, see <code>spade | sand</code>.</p>
+      <p><strong>2. Which tool is used for:</strong></p><ul><li><p>grass: <code>mower</code></p></li><li><p>soil: <code>barrow</code></p></li></ul>
+      <h2>Dział 2</h2><p><strong>1. How to plant a tree?</strong></p><p>Dig a hole first.</p>`
+    const plain = 'Ogród\n\nDział 1\n\n1. What is a spade? What is it for?'
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })])
+  })
+  const box = page.getByRole('textbox', { name: 'Wklej odpowiedź' })
+  await box.click()
+  await page.keyboard.press('Control+V')
+  await expect(page.getByRole('button', { name: 'Importuj (3 karty)' })).toBeEnabled()
+  await expect(page.getByRole('textbox', { name: 'Tytuł' })).toHaveValue('Ogród')
+  await page.getByRole('button', { name: 'Wyczyść' }).click()
+  await page.getByRole('button', { name: 'Wklej ze schowka' }).click()
+  await page.getByRole('button', { name: 'Importuj (3 karty)' }).click()
+  await page.getByRole('link', { name: 'Ucz się teraz' }).click()
+  await expect(page.getByRole('button', { name: 'Odwróć kartę' })).toBeVisible()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('listitem').filter({ hasText: 'barrow' }).first()).toBeVisible()
+  await expect(page.locator('li code').first()).toHaveText('mower')
+})

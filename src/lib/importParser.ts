@@ -1,5 +1,7 @@
 import { fold } from './answer'
+import { htmlToMarkdown } from './htmlToMarkdown'
 import { parseLenient } from './lenientJson'
+import { parseQa } from './qaParser'
 
 export type FieldSep = 'auto' | 'tab' | '|' | ';' | ',' | '-' | ':'
 export type CardSep = 'auto' | 'newline' | 'blank' | 'semicolon'
@@ -42,7 +44,7 @@ export interface ParseOptions {
 }
 
 export interface ParseResult {
-  kind: 'json' | 'csv' | 'table' | 'list' | 'txt' | 'empty'
+  kind: 'json' | 'csv' | 'table' | 'list' | 'qa' | 'txt' | 'empty'
   rows: ParsedRow[]
   meta: ImportMeta
   skipped: string[]
@@ -414,6 +416,28 @@ function parseList(lines: string[], o: ParseOptions): ParseResult {
   return { kind: 'list', rows: items.map((x) => x.row), meta: {}, skipped: [...skipped, ...tail], truncated: false }
 }
 
+/* ---------- Pytania i odpowiedzi ---------- */
+
+function qaResult(text: string): ParseResult | null {
+  const qa = parseQa(text, detectSep, splitsWell)
+  if (!qa) return null
+  const { title, termLang, defLang } = qa
+  return {
+    kind: 'qa',
+    rows: qa.cards.map((c) => makeRow(c)),
+    meta: { ...(title && { title }), ...(termLang && { termLang }), ...(defLang && { defLang }) },
+    skipped: qa.skipped,
+    truncated: false,
+  }
+}
+
+/** Ze schowka bierze wersję sformatowaną tylko wtedy, gdy są w niej pytania z odpowiedziami. */
+export function pickPasted(plain: string, html: string): string {
+  if (html === '') return plain
+  const markdown = htmlToMarkdown(html)
+  return parseImport(markdown).kind === 'qa' && parseImport(plain).kind !== 'json' ? markdown : plain
+}
+
 /* ---------- Wejście ---------- */
 
 const decodeTxt = (s: string) => s.replace(/\\([nt\\])/g, (_, c: string) => (c === 'n' ? '\n' : c === 't' ? '\t' : '\\'))
@@ -431,6 +455,13 @@ export function parseImport(input: string, o: ParseOptions = {}): ParseResult {
     if (json) return json
   }
 
+  const auto = !o.fieldSep || o.fieldSep === 'auto'
+  const allAuto = auto && (!o.cardSep || o.cardSep === 'auto')
+  if (o.fileType !== 'csv' && allAuto) {
+    const qa = qaResult(text)
+    if (qa) return qa
+  }
+
   let body = text
   const skipped: string[] = []
   if (o.fileType !== 'csv') {
@@ -444,9 +475,10 @@ export function parseImport(input: string, o: ParseOptions = {}): ParseResult {
     if (inside.some((l) => l.trim() !== '')) {
       body = inside.join('\n')
       skipped.push(...prose(outside.join('\n')))
+      const qa = allAuto ? qaResult(body) : null
+      if (qa) return { ...qa, skipped: [...skipped, ...qa.skipped] }
     } else body = outside.join('\n')
   }
-  const auto = !o.fieldSep || o.fieldSep === 'auto'
   if (o.fileType === 'csv' || (looksLikeCsv(body) && (auto || SEP_CHAR[o.fieldSep!]))) {
     const rows = columnRows(readCsv(body, csvDelimiter(body, o.fieldSep ?? 'auto')))
     return { kind: 'csv', rows, meta: {}, skipped, truncated: false }

@@ -15,6 +15,9 @@ export type TestAnswers = Record<number, string | Record<string, string>>
 export const opposite = (side: Side): Side => (side === 'term' ? 'definition' : 'term')
 export const hasBothTexts = (c: Pick<Card, 'term' | 'definition'>) => c.term.trim() !== '' && c.definition.trim() !== ''
 
+/** Odpowiedź złożona z kilku zdań, listy albo długiego polecenia: nikt nie wpisze jej słowo w słowo. */
+export const isLong = (text: string) => text.trim().includes('\n') || plainText(text).trim().length > 60
+
 const key = (s: string) => fold(plainText(s))
 
 /** Różne błędne odpowiedzi z tego samego zestawu. `prompt` to strona widoczna w pytaniu. */
@@ -68,7 +71,7 @@ export function buildTest(cards: readonly Card[], pool: readonly Card[], o: Test
   const usable = pool.filter(hasBothTexts)
   const out: TestQuestion[] = []
   for (let i = 0; out.length < o.count && rest.length > 0; i++) {
-    const kind = kinds[i % kinds.length] ?? 'open'
+    let kind = kinds[i % kinds.length] ?? 'open'
     if (kind === 'matching') {
       const group = distinctPairs(rest, MATCH_SIZE)
       if (group.length >= 2) {
@@ -79,6 +82,8 @@ export function buildTest(cards: readonly Card[], pool: readonly Card[], o: Test
       }
     }
     const card = rest.shift()!
+    // Długiej odpowiedzi nie da się rozsądnie wpisać, więc zastępuje ją inny wybrany typ pytania.
+    if (kind === 'open' && isLong(card[opposite(prompt)])) kind = o.choice ? 'choice' : o.boolean ? 'boolean' : 'open'
     const options = kind === 'choice' ? makeChoice(card, usable, prompt, random) : null
     const bool = kind === 'boolean' ? makeBoolean(card, usable, prompt, random) : null
     if (options) out.push({ kind: 'choice', cardId: card.id, options, correct: card[opposite(prompt)] })
