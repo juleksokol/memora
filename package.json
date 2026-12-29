@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:sync": "firebase emulators:exec --only auth,firestore --project demo-memora \"playwright test --config playwright.sync.config.ts\"",
     "test:sync": "firebase emulators:exec --only auth,firestore --project demo-memora \"vitest run --config vitest.sync.config.ts\""
   },
   "engines": {
@@ -34,7 +35,9 @@
     "react-router": "^8.5.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
@@ -44,6 +47,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.9",
+    "firebase-tools": "^16.0.1",
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",

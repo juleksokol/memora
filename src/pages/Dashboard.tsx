@@ -118,7 +118,7 @@ function Overall({ data }: { data: Overview }) {
   const deckTitle = (id: string | null) => (id ? (deckOf.get(id)?.title ?? '') : t.dashboard.mixed)
   return (
     <>
-      <p className="mb-5 max-w-2xl font-card text-2xl leading-snug">{t.dashboard.summary(sum.due, fresh, sum.hard)}</p>
+      <p className="mb-5 max-w-2xl font-card text-2xl leading-snug text-balance">{t.dashboard.summary(sum.due, fresh, sum.hard)}</p>
       <div className="mb-6 flex flex-wrap gap-2">
         {resumeLink ? (
           <Link to={resumeLink} className="btn btn-primary max-sm:w-full" title={t.dashboard.continueHint(t.modes[lastMode.mode], deckTitle(lastMode.deckId))}>

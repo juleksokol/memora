@@ -93,7 +93,7 @@ export const t = {
     summary: (due: number, fresh: number, hard: number) => {
       if (due + fresh === 0) return hard ? `Na dziś wszystko zrobione. Trudnych: ${cards(hard)}.` : 'Na dziś wszystko zrobione.'
       const wait = due === 0 ? 'Nie masz zaległości' : `Do powtórki ${form(due, 'czeka', 'czekają', 'czeka')} ${cards(due)}`
-      return `${wait}. Nowych na dziś: ${fresh}, trudnych: ${hard}.`
+      return `${wait}. Nowych na dziś: ${fresh}${hard ? `, trudnych: ${hard}` : ''}.`
     },
     continue: 'Kontynuuj naukę',
     continueHint: (mode: string, deck: string) => `${mode}: ${deck}`,
@@ -192,6 +192,7 @@ export const t = {
     deleteBody: 'Zniknie razem z postępem nauki.',
     deleted: 'Usunięto kartę',
     extras: 'Przykład, notatka, obrazek, audio',
+    extrasFilled: (list: string[]) => `Uzupełnione: ${list.join(', ').toLowerCase()}`,
     showMore: (n: number) => `Pokaż kolejne (${n})`,
     preview: 'Podgląd',
     bold: 'Pogrubienie',

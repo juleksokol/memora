@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { AI_ANSWER, importText } from './helpers'
 
@@ -6,7 +7,7 @@ test.use({ viewport: { width: 360, height: 740 }, hasTouch: true })
 const LONG = `${'bardzodługiesłowobezspacji'.repeat(6)} | ${'x'.repeat(300)}`
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`360 px (${theme}): nic nie wychodzi poza szerokość, przyciski mają 44 px`, async ({ page }) => {
+  test(`360 px (${theme}): nic nie wychodzi poza szerokość, przyciski mają 44 px, dostępność`, async ({ page }) => {
     test.setTimeout(90_000)
     await page.emulateMedia({ colorScheme: theme })
     const id = await importText(page, AI_ANSWER)
@@ -17,7 +18,8 @@ for (const theme of ['light', 'dark'] as const) {
     }
     for (const path of paths) {
       await page.goto(path)
-      await page.waitForFunction(() => !document.body.textContent!.includes('Wczytuję…'))
+      const study = path.includes('start=1')
+      await expect(study ? page.getByRole('progressbar', { name: 'Postęp sesji' }) : page.getByRole('heading', { level: 1 })).toBeVisible()
       await page.waitForTimeout(150)
       await page.screenshot({ path: `test-results/ekrany/${theme}-${path.replace(id, 'ID').replace(long, 'LONG').replace(/\W+/g, '_')}.png` })
       const problems = await page.evaluate(() => {
@@ -34,6 +36,9 @@ for (const theme of ['light', 'dark'] as const) {
         return out
       })
       expect.soft(problems, path).toEqual([])
+      if (path.includes(long)) continue
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      expect.soft(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.any[0]?.message ?? ''}`).slice(0, 3).join(' | ')}`), `dostępność ${path}`).toEqual([])
     }
   })
 }

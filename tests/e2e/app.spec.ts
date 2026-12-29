@@ -254,6 +254,7 @@ test('obrazek jest zmniejszany, a eksport JSON go odtwarza', async ({ page }) =>
   await page.getByLabel('Wgraj plik').setInputFiles({ name: 'z.json', mimeType: 'application/json', buffer: Buffer.from(json) })
   await page.getByRole('button', { name: 'Importuj (1 karta)' }).click()
   await page.getByRole('link', { name: 'Otwórz zestaw' }).click()
+  await page.getByText('Uzupełnione: obrazek').click()
   await expect(image).toBeVisible()
 })
 

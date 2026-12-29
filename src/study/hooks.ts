@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
 
 /** Skróty klawiszowe; nie działają podczas pisania ani przy otwartym oknie. Handler zwraca true, gdy obsłużył klawisz. */
 export function useKeys(handler: (key: string) => boolean) {
@@ -14,7 +14,8 @@ export function useKeys(handler: (key: string) => boolean) {
     }
     if (handler(e.key)) e.preventDefault()
   })
-  useEffect(() => {
+  // Przed pierwszym malowaniem, żeby klawisz wciśnięty tuż po pokazaniu karty nie przepadł.
+  useLayoutEffect(() => {
     const listener = (e: KeyboardEvent) => onKey(e)
     window.addEventListener('keydown', listener)
     return () => window.removeEventListener('keydown', listener)

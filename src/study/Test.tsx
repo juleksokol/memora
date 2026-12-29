@@ -86,7 +86,7 @@ function Question({ ctx, q, n, answer, points, onAnswer, onEdit, total }: Questi
           <input className="field font-card text-lg" aria-label={t.learn.answer} placeholder={t.learn.answer} value={text} readOnly={locked} autoComplete="off" spellCheck={false} onChange={(e) => onAnswer(e.target.value)} />
         </>
       )}
-      {q.kind === 'choice' && <div className="grid gap-2">{q.options.map((o) => radio(o, <Rich text={o} className="min-w-0 font-card" />))}</div>}
+      {q.kind === 'choice' && <div className="grid grid-cols-1 gap-2">{q.options.map((o) => radio(o, <Rich text={o} className="min-w-0 font-card" />))}</div>}
       {q.kind === 'boolean' && (
         <>
           <Rich text={q.shown} className="mb-3 rounded-lg bg-sunken p-3 font-card text-lg" />

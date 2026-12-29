@@ -168,7 +168,7 @@ export function Learn({ ctx, start, restart }: RunnerProps) {
           </div>
         )}
         {question.form === 'choice' && (
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {question.options.map((o, i) => (
               <button
                 key={o}

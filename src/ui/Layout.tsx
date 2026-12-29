@@ -51,7 +51,9 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <ThemeToggle />
+        <div className="flex">
+          <ThemeToggle />
+        </div>
       </aside>
 
       <header className="flex items-center justify-between px-4 pt-2 md:hidden">

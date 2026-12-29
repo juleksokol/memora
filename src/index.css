@@ -177,6 +177,9 @@
     text-overflow: ellipsis;
   }
 
+  .rich {
+    overflow-wrap: anywhere;
+  }
   .rich p + p,
   .rich ul,
   .rich ol,

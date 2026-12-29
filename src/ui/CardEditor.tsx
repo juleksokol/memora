@@ -212,20 +212,20 @@ function MediaField({ card, kind }: { card: Card; kind: 'image' | 'audio' }) {
 }
 
 /** Pola karty z autozapisem. Używane w zestawie i podczas nauki. */
-export function CardEditor({ card, autoFocus, openExtras }: { card: Card; autoFocus?: boolean; openExtras?: boolean }) {
+export function CardEditor({ card, autoFocus }: { card: Card; autoFocus?: boolean }) {
   const { value, change, flush, status } = useAutosave(card)
   const field = (f: Field, props: { big?: boolean; autoFocus?: boolean } = {}) => (
     <RichField label={t.editor[f]} value={value(f)} onChange={(v) => change(f, v)} onBlur={flush} {...props} />
   )
-  const hasExtras = Boolean(card.example || card.note || card.imageId || card.audioId)
+  const filled = [card.example && t.editor.example, card.note && t.editor.note, card.imageId && t.editor.image, card.audioId && t.editor.audio].flatMap((x) => (x ? [x] : []))
   return (
     <div className="min-w-0 flex-1">
       <div className="grid gap-3 sm:grid-cols-2">
         {field('term', { big: true, autoFocus })}
         {field('definition', { big: true })}
       </div>
-      <details className="mt-2" open={openExtras || hasExtras || undefined}>
-        <summary className="flex min-h-11 items-center gap-2 text-sm font-semibold text-muted">{t.editor.extras}</summary>
+      <details className="mt-2">
+        <summary className="flex min-h-11 items-center gap-2 text-sm font-semibold text-muted">{filled.length ? t.editor.extrasFilled(filled) : t.editor.extras}</summary>
         <div className="grid gap-3 sm:grid-cols-2">
           {field('example')}
           {field('note')}
