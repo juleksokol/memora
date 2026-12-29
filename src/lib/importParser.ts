@@ -71,8 +71,9 @@ export function validateRow(row: CardFields & { image?: MediaPayload; audio?: Me
   const { term, definition } = row
   const error: RowError | undefined =
     term.trim() === '' ? 'emptyTerm' : definition.trim() === '' && !row.image ? 'emptyDefinition' : undefined
-  const { error: _old, ...rest } = row as ParsedRow
-  return error ? { ...rest, error } : rest
+  const clean: ParsedRow = { ...row }
+  delete clean.error
+  return error ? { ...clean, error } : clean
 }
 
 const makeRow = (f: Partial<CardFields>): ParsedRow =>
@@ -465,6 +466,8 @@ export interface ImportPlan {
   valid: number
   invalid: number
   duplicates: number
+  /** Numery wierszy, których termin już wystąpił. */
+  duplicateRows: Set<number>
 }
 
 export function planImport(existing: readonly { id: string; term: string }[], rows: readonly ParsedRow[], strategy: DuplicateStrategy): ImportPlan {
@@ -473,8 +476,8 @@ export function planImport(existing: readonly { id: string; term: string }[], ro
   const update = new Map<string, ParsedRow>()
   const add: ParsedRow[] = []
   let valid = 0
-  let duplicates = 0
-  for (const row of rows) {
+  const duplicateRows = new Set<number>()
+  for (const [i, row] of rows.entries()) {
     if (row.error) continue
     valid++
     const key = termKey(row.term)
@@ -484,12 +487,12 @@ export function planImport(existing: readonly { id: string; term: string }[], ro
       fresh.set(key, add.push(row) - 1)
       continue
     }
-    duplicates++
+    duplicateRows.add(i)
     if (strategy === 'add') add.push(row)
     else if (strategy === 'replace') {
       if (id !== undefined) update.set(id, row)
       else add[at!] = row
     }
   }
-  return { add, update: [...update].map(([id, row]) => ({ id, row })), valid, invalid: rows.length - valid, duplicates }
+  return { add, update: [...update].map(([id, row]) => ({ id, row })), valid, invalid: rows.length - valid, duplicates: duplicateRows.size, duplicateRows }
 }

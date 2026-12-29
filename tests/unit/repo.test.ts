@@ -49,7 +49,7 @@ describe('zestawy i przedmioty', () => {
     const cards = await live(copy.id)
     expect(cards[0]).toMatchObject({ term: 'a', deckId: copy.id })
     expect(cards[0]!.imageId).not.toBe((await db.cards.get(c.id))!.imageId)
-    expect((await db.media.get(cards[0]!.imageId!))!.data).toEqual(new Uint8Array([1]))
+    expect([...(await db.media.get(cards[0]!.imageId!))!.data!]).toEqual([1])
     expect(await db.cardStates.count()).toBe(0)
   })
   it('przesuwanie kart zmienia tylko pozycję przesuniętej', async () => {
@@ -100,7 +100,7 @@ it('eksport JSON, usunięcie i import odtwarzają zestaw z mediami', async () =>
   expect(r).toEqual({ added: 2, updated: 0, mediaFailed: 0 })
   const cards = await live(copy.id)
   expect(cards.map((x) => [x.term, x.definition, x.example, x.note])).toEqual([['a', '', 'e', 'n'], ['b', 'd', 'e', 'n']])
-  expect((await db.media.get(cards[0]!.imageId!))!.data).toEqual(new Uint8Array([1, 2, 255]))
+  expect([...(await db.media.get(cards[0]!.imageId!))!.data!]).toEqual([1, 2, 255])
   expect(await db.media.get(cards[0]!.audioId!)).toMatchObject({ mime: 'audio/mpeg' })
 })
 

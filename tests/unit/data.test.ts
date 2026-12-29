@@ -70,6 +70,7 @@ describe('kopia zapasowa', () => {
     expect(data.sessions[0]).toMatchObject({ mode: 'cards', createdAt: 9 })
     expect(data.reviewLogs).toHaveLength(1)
     expect(convertLegacy(old)).toEqual(convertLegacy(old))
+    expect(convertLegacy({ ...old, tombstones: [{ id: 'c', table: 'cards', ts: 60 }, { id: 'n', table: 'cards', ts: 0 }] }).cards.map((c) => c.id)).toEqual(['n'])
   })
 })
 

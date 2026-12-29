@@ -14,6 +14,8 @@ export interface LegacyData {
   decks?: unknown
   cards?: unknown
   sessions?: unknown
+  /** Usunięcia zapisane przez starą wersję: { id, ts }. */
+  tombstones?: unknown
 }
 
 export function isLegacyBackup(v: unknown): v is LegacyData & { exportedAt: unknown } {
@@ -48,6 +50,17 @@ function media(card: Row, kind: Media['kind']): Media | null {
 const MODES: Record<string, SessionMode> = { flashcards: 'cards', learn: 'learn', test: 'test', match: 'match' }
 
 export function convertLegacy(old: LegacyData): AppData {
+  const removed = new Map(list(old.tombstones).map((r) => [str(r.id), num(r.ts)]))
+  const kept = (rows: unknown) => list(rows).filter((r) => num(r.updatedAt) > (removed.get(str(r.id)) ?? -1))
+  return convert({
+    subjects: kept(old.subjects),
+    decks: kept(old.decks),
+    cards: kept(old.cards),
+    sessions: old.sessions,
+  })
+}
+
+function convert(old: LegacyData): AppData {
   const subjects = list(old.subjects).map((s): Subject => ({ ...base(s), name: str(s.name), color: str(s.color) }))
   const decks = list(old.decks).map(
     (d): Deck => ({

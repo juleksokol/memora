@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie'
+import Dexie, { type Table } from 'dexie'
 import type { Card, CardState, Deck, Media, MetaEntry, ResumeEntry, ReviewLog, Session, Settings, Subject } from './types'
 
 /**
@@ -6,18 +6,18 @@ import type { Card, CardState, Deck, Media, MetaEntry, ResumeEntry, ReviewLog, S
  * Baza ma inną nazwę niż w pierwszej wersji Memory („memora”), którą przenosi `migrateLegacy.ts`.
  */
 class MemoraDb extends Dexie {
-  subjects!: EntityTable<Subject, 'id'>
-  decks!: EntityTable<Deck, 'id'>
-  cards!: EntityTable<Card, 'id'>
-  cardStates!: EntityTable<CardState, 'id'>
-  reviewLogs!: EntityTable<ReviewLog, 'id'>
-  sessions!: EntityTable<Session, 'id'>
-  media!: EntityTable<Media, 'id'>
-  settings!: EntityTable<Settings, 'id'>
+  subjects!: Table<Subject, string>
+  decks!: Table<Deck, string>
+  cards!: Table<Card, string>
+  cardStates!: Table<CardState, string>
+  reviewLogs!: Table<ReviewLog, string>
+  sessions!: Table<Session, string>
+  media!: Table<Media, string>
+  settings!: Table<Settings, string>
   /** Dane tylko tego urządzenia: kursor synchronizacji, data kopii itp. */
-  meta!: EntityTable<MetaEntry, 'key'>
+  meta!: Table<MetaEntry, string>
   /** Przerwane sesje do wznowienia, tylko na tym urządzeniu. */
-  resume!: EntityTable<ResumeEntry, 'key'>
+  resume!: Table<ResumeEntry, string>
 
   constructor() {
     super('memora-app')

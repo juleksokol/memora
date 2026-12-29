@@ -289,6 +289,8 @@ export async function importCards(deckId: string, plan: ImportPlan) {
         },
       ]
     })
+    const replaced = updated.flatMap((c, i) => mediaIds(old.filter((o) => o !== undefined)[i]!).filter((id) => id !== c.imageId && id !== c.audioId))
+    await patchMany(db.media as unknown as AnyTable, replaced, { deletedAt: Date.now(), data: null })
     await db.cards.bulkAdd(cards)
     await db.cards.bulkPut(updated)
     await db.media.bulkAdd(media)
@@ -337,8 +339,10 @@ export async function introducedToday(now = Date.now()) {
   return rows.filter(isLive).length
 }
 
-export async function addSession(s: Omit<Session, keyof Base>) {
-  await db.sessions.add({ ...s, ...newBase() })
+export async function addSession(s: Omit<Session, keyof Base>): Promise<Undo> {
+  const row = { ...s, ...newBase() }
+  await db.sessions.add(row)
+  return () => patch(db.sessions, row.id, { deletedAt: Date.now() })
 }
 
 export const saveResume = (r: Omit<ResumeEntry, 'updatedAt'>) => db.resume.put({ ...r, updatedAt: Date.now() })
@@ -352,18 +356,19 @@ export async function readAll(): Promise<AppData> {
   return data as unknown as AppData
 }
 
-export async function restore(data: AppData, how: 'merge' | 'replace') {
+/** `newer` działa jak `merge`, ale nie przywraca rekordów usuniętych później na tym urządzeniu. */
+export async function restore(data: AppData, how: 'merge' | 'replace' | 'newer') {
   const linked = (await getMeta('syncUid')) !== undefined
   await db.transaction('rw', [...allTables(), db.resume], async () => {
     for (const name of SYNC_TABLES) {
       const table = db[name] as unknown as AnyTable
       const incoming = data[name] as Base[]
       const local = new Map((await table.toArray()).map((r) => [r.id, r]))
-      if (how === 'merge') {
+      if (how !== 'replace') {
         await table.bulkPut(
           incoming.flatMap((r): Base[] => {
             const mine = local.get(r.id)
-            if (mine && mine.deletedAt === null && mine.updatedAt >= r.updatedAt) return []
+            if (mine && (mine.deletedAt === null || how === 'newer') && mine.updatedAt >= r.updatedAt) return []
             // Kopia przywraca także to, co w międzyczasie usunięto.
             return [{ ...r, deletedAt: null, dirty: 1, updatedAt: mine?.deletedAt ? touched(mine).updatedAt : r.updatedAt }]
           }),

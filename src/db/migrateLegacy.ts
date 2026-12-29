@@ -11,9 +11,11 @@ export async function migrateLegacyDb() {
     const old = new Dexie(LEGACY_DB)
     await old.open()
     const read = (name: string) => (old.tables.some((t) => t.name === name) ? old.table(name).toArray() : Promise.resolve([]))
-    const [subjects, decks, cards, sessions] = await Promise.all(['subjects', 'decks', 'cards', 'sessions'].map(read))
+    const [subjects, decks, cards, sessions, tombstones] = await Promise.all(['subjects', 'decks', 'cards', 'sessions', 'tombstones'].map(read))
     old.close()
     await restore(convertLegacy({ subjects, decks, cards, sessions }), 'merge')
+    // Chmura mogła jeszcze nie wiedzieć o tych usunięciach; użyje ich pierwsza synchronizacja.
+    await setMeta('legacyTombstones', tombstones)
   }
   await setMeta('legacyMigrated', true)
 }
